@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Science Day Quiz</title>
+<style>
+/* Fullscreen canvas */
+#bgCanvas {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 0;
+}
+
+/* Front page */
+.front-page {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 90%;
+    max-width: 700px;
+    padding: 40px;
+    border-radius: 15px;
+    text-align: center;
+    background: rgba(255,255,255,0.95);
+    color: #004d40;
+    box-shadow: 0 8px 25px rgba(0,0,0,0.2);
+    z-index: 1;
+}
+.front-page h1{
+    font-size: 2.8em;
+    margin-bottom: 15px;
+}
+.front-page p{
+    font-size: 1.2em;
+    margin-bottom: 25px;
+}
+#startBtn {
+    padding: 15px 40px;      /* bigger size */
+    font-size: 22px;         /* larger text */
+    border-radius: 12px;
+    border: none;
+    background: #004d40;
+    color: white;
+    cursor: pointer;
+    transition: 0.3s ease;
+}
+
+#startBtn:hover {
+    background: #00796b;
+    transform: scale(1.05);  /* slight zoom on hover */
+}
+/* Quiz container */
+.container, .score-page {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 90%;
+    max-width: 700px;
+    padding: 30px;
+    border-radius: 15px;
+    text-align: center;
+    background: rgba(255,255,255,0.95);
+    color: #004d40;
+    box-shadow: 0 8px 25px rgba(0,0,0,0.2);
+    z-index: 1;
+}
+
+.optionBtn {
+    display: block;
+    width: 80%;
+    margin: 10px auto;
+    padding: 12px;
+    font-size: 15px;
+    border-radius: 10px;
+    cursor: pointer;
+	background: AliceBlue;
+}
+#questionText {
+    font-size: 28px;
+    font-weight: bold;
+}
+
+/* Next button */
+#nextBtn {
+    margin-top: 15px;
+    padding: 10px 25px;
+    font-size: 18px;
+    border-radius: 10px;
+    cursor: pointer;
+}
+
+/* Hint button */
+#hintBtn{
+    padding: 8px 20px;
+    background:#004d40;
+    color:white;
+    border:none;
+    border-radius:8px;
+    cursor:pointer;
+    margin:10px;
+}
+#hintBtn:hover{background:#4db6ac ;}
+
+/* Timer */
+#timerText{
+    font-weight:bold;
+    margin:20px 0;
+}
+
+/* Score circle */
+.score-circle {
+    width: 150px;
+    height: 150px;
+    border-radius: 50%;
+    border: 8px solid black;
+    margin: 30px auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 35px;
+    font-weight: bold;
+}
+#finalScore {
+    font-size: 40px;
+    font-weight: bold;
+	background:aliceBlue;
+}
+/* Confetti piece */
+.confetti-piece{
+    position:absolute;width:8px;height:8px;
+    opacity:0.9; transform:rotate(45deg);
+    z-index:9999; pointer-events:none;
+}
+	
+#timerText{
+    position:absolute;
+    top:15px;
+    right:15px;
+    width:60px;
+    height:60px;
+    border-radius:50%;
+    background:AliceBlue;
+    color:black;
+    font-weight:bold;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:30px;
+}	
+#retryBtn {
+    margin-top: 20px;
+    padding: 12px 28px;
+    font-size: 18px;
+    border-radius: 10px;
+    border: none;
+    background: #4db6ac;
+    color: white;
+    cursor: pointer;
+}
+
+#retryBtn:hover {
+    background: #00897b;
+}
+</style>
+</head>
+<body>
+
+<canvas id="bgCanvas"></canvas>
+
+<!-- Front Page -->
+<div class="front-page">
+    <h1>🎉 Welcome to Science Day Quiz! </h1>
+    <p>Join us for an interactive computer-based quiz to test and enhance your digital knowledge.</p>
+    <button id="startBtn">Start Quiz</button>
+</div>
+
+<!-- Quiz Container -->
+<div class="container" style="display:none;">
+    <h2 id="questionNumber">Question 1</h2>
+    <p id="questionText"></p>
+    <div id="options"></div>
+    <button id="hintBtn">💡 Show Hint</button>
+    <p id="hint" style="display:none;">Hint: <span id="hintText"></span></p>
+    <div id="timerText">15</div>
+    <button id="nextBtn" style="display:none;">Next</button>
+</div>
+
+<!-- Score Page -->
+<div class="score-page" style="display:none; background-color: AliceBlue;">
+    <h1>Quiz Completed!</h1>
+    <div class="score-circle" id="scoreCircle">0%</div>
+    <p id="finalScore"></p>
+    <p>Thank you! Happy Science Day!</p>
+	<!-- 🔁 Try Again Button -->
+    <button id="retryBtn">Try Again</button>
+</div>
+
+<!-- Sounds -->
+<audio id="cheerSound" src="C:\Users\Administrator\Downloads\Correct Answer 11.mp3"></audio>
+<audio id="wrongSound" src="C:\Users\Administrator\Downloads\-wrong-answer-buzz-950.wav"></audio>
+
+<script>
+// ===== Background =====
+const canvas = document.getElementById('bgCanvas');
+const ctx = canvas.getContext('2d');
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+// Particle class
+class Particle {
+    constructor(x,y,r,speedX,speedY,color){
+        this.x=x; this.y=y; this.r=r; this.speedX=speedX; this.speedY=speedY; this.color=color;
+    }
+    update(){
+        this.x += this.speedX;
+        this.y += this.speedY;
+        if(this.x<0||this.x>canvas.width) this.speedX*=-1;
+        if(this.y<0||this.y>canvas.height) this.speedY*=-1;
+        this.draw();
+    }
+    draw(){
+        ctx.beginPath();
+        ctx.arc(this.x,this.y,this.r,0,Math.PI*2);
+        ctx.fillStyle=this.color;
+        ctx.fill();
+    }
+}
+
+// DNA strand class
+class DNA{
+    constructor(x, y, length, scale, speed){
+        this.x=x; this.y=y; this.length=length; this.scale=scale; this.speed=speed; this.offset=0;
+    }
+    draw(){
+        for(let i=0;i<this.length;i++){
+            let angle = (i/this.length)*Math.PI*4 + this.offset;
+            let x1 = this.x + Math.sin(angle)*this.scale;
+            let y1 = this.y + i*6;
+            let x2 = this.x + Math.cos(angle)*this.scale;
+
+            ctx.beginPath();
+            ctx.moveTo(x1,y1);
+            ctx.lineTo(x2,y1);
+            ctx.strokeStyle="AliceBlue"; ctx.lineWidth=3;
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.arc(x1,y1,4,0,Math.PI*2); ctx.fillStyle="AliceBlue"; ctx.fill();
+            ctx.beginPath();
+            ctx.arc(x2,y1,4,0,Math.PI*2); ctx.fillStyle="AliceBlue"; ctx.fill();
+        }
+        this.offset += this.speed;
+    }
+}
+
+// Science Icon class
+class ScienceIcon{
+    constructor(x,y,size,type){
+        this.x=x; this.y=y; this.size=size; this.type=type; 
+        this.speedY = 0.3+Math.random()*0.3;
+    }
+    draw(){
+        ctx.fillStyle="AliceBlue";
+        ctx.font = `${this.size}px Arial`;
+        let icon="";
+        switch(this.type){
+            case "microscope": icon="🔬"; break;
+            case "beaker": icon="⚗️"; break;
+            case "rocket": icon="🚀"; break;
+            case "ai": icon="💻"; break;
+        }
+        ctx.fillText(icon,this.x,this.y);
+        this.y += this.speedY;
+        if(this.y>canvas.height) this.y=0;
+    }
+}
+
+// Initialize background
+let particles=[]; for(let i=0;i<40;i++){particles.push(new Particle(Math.random()*canvas.width, Math.random()*canvas.height,4,(Math.random()-0.5)*0.4,(Math.random()-0.5)*0.4,"#ff9800"));}
+
+let dnaStrands = Array.from({length:5}, (_,i)=>new DNA(150 + i*250, Math.random()*50, 50, 25, 0.015 + Math.random()*0.01));
+let icons=[]; const types=["microscope","beaker","rocket","ai"]; for(let i=0;i<20;i++){icons.push(new ScienceIcon(Math.random()*canvas.width, Math.random()*canvas.height,35,types[i%types.length]));}
+
+// Animate background
+function animateBackground(){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    particles.forEach(p=>p.update());
+    dnaStrands.forEach(d=>d.draw());
+    icons.forEach(ic=>ic.draw());
+    requestAnimationFrame(animateBackground);
+}
+animateBackground();
+window.addEventListener('resize',()=>{canvas.width=window.innerWidth; canvas.height=window.innerHeight;});
+
+// ===== Quiz Logic =====
+const questions = [
+{q:"Which part of the computer performs calculations?", options:["ALU","Monitor","Keyboard","Hard Disk"], answer:"ALU", hint:"It is inside the CPU."},
+{q:"Which of these is an example of system software?", options:["Operating System","MS Word","Photoshop","Chrome"], answer:"Operating System", hint:"It manages the computer hardware."},
+{q:"Which device stores data permanently?", options:["Hard Disk","RAM","Cache","Register"], answer:"Hard Disk", hint:"Data remains even after power off."},
+{q:"Which protocol is used to transfer web pages?", options:["HTTP","FTP","SMTP","IP"], answer:"HTTP", hint:"Used when you open a website."},
+{q:"Which key combination is used to undo an action?", options:["Ctrl + Z","Ctrl + Y","Ctrl + U","Ctrl + A"], answer:"Ctrl + Z", hint:"Reverses the last action."},
+{q:"Which of these is a programming language?", options:["Java","HTML","HTTP","CPU"], answer:"Java", hint:"Used to build applications."},
+{q:"What is the brain of the computer?", options:["CPU","RAM","Hard Drive","Motherboard"], answer:"CPU", hint:"It processes instructions."},
+{q:"Which of these is an output device?", options:["Printer","Mouse","Keyboard","Scanner"], answer:"Printer", hint:"It produces hard copies."},
+{q:"Which storage unit is the smallest?", options:["Bit","Byte","Kilobyte","Megabyte"], answer:"Bit", hint:"Represents 0 or 1."},
+{q:"Which of these connects a computer to the internet?", options:["Modem","Monitor","Keyboard","Speaker"], answer:"Modem", hint:"Used for network connection."}
+];
+let currentQ=0, score=0, timer, timeLeft=15;
+const questionNumber = document.getElementById("questionNumber");
+const questionText = document.getElementById("questionText");
+const optionsDiv = document.getElementById("options");
+const nextBtn = document.getElementById("nextBtn");
+const hintBtn = document.getElementById("hintBtn");
+const hint = document.getElementById("hint");
+const hintText = document.getElementById("hintText");
+const timerText = document.getElementById("timerText");
+const scoreCircle = document.getElementById("scoreCircle");
+const finalScore = document.getElementById("finalScore");
+const cheerSound = document.getElementById("cheerSound");
+const wrongSound = document.getElementById("wrongSound");
+
+function shuffleArray(arr){for(let i=arr.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]];}return arr;}
+
+function showQuestion(index){
+    const q = questions[index];
+    questionNumber.innerText = `Question ${index+1}`;
+    questionText.innerText = q.q;
+    optionsDiv.innerHTML = "";
+    nextBtn.style.display="none";
+    hint.style.display="none";
+    clearInterval(timer);
+	timeLeft = 15; 
+    timerText.innerText = timeLeft;
+    timer=setInterval(()=>{
+        timeLeft--;
+        timerText.innerText = timeLeft;
+        if(timeLeft<=0){clearInterval(timer);autoShowAnswer(q.answer);}
+    },1000);
+    shuffleArray([...q.options]).forEach(opt=>{
+        const btn=document.createElement("button"); btn.classList.add("optionBtn"); btn.innerText=opt;
+        btn.addEventListener("click",()=>checkAnswer(btn,q.answer)); optionsDiv.appendChild(btn);
+    });
+}
+
+function autoShowAnswer(correct){
+    document.querySelectorAll(".optionBtn").forEach(btn=>{
+        if(btn.innerText===correct){btn.style.background="#4caf50"; btn.style.color="white";} 
+        else {btn.style.background="#f44336"; btn.style.color="white";}
+        btn.disabled=true;
+    });
+    hint.style.display="block"; hintText.innerText=questions[currentQ].hint;
+    nextBtn.style.display="inline-block";
+}
+
+function checkAnswer(btn, correct){
+    clearInterval(timer);
+    if(btn.innerText===correct){
+        btn.style.background="#4caf50"; btn.style.color="white"; 
+        score++; createConfetti(); cheerSound.play();
+    } else {
+        btn.style.background="#f44336"; btn.style.color="white"; 
+        wrongSound.play();
+        // Blink correct answer
+        document.querySelectorAll(".optionBtn").forEach(b=>{
+            if(b.innerText===correct){
+                let blinkCount=0;
+                const blinkInterval = setInterval(()=>{
+                    b.style.background = (b.style.background==="#4caf50"?"white":"#4caf50");
+                    b.style.color = (b.style.color==="white"?"#004d40":"white");
+                    blinkCount++;
+                    if(blinkCount>=6) clearInterval(blinkInterval);
+                },400);
+            }
+        });
+        hint.style.display="block"; hintText.innerText=questions[currentQ].hint;
+    }
+    document.querySelectorAll(".optionBtn").forEach(b=>b.disabled=true); 
+    nextBtn.style.display="inline-block";
+}
+
+nextBtn.addEventListener("click",()=>{
+    currentQ++; if(currentQ<questions.length){showQuestion(currentQ);} else {showScore();}
+});
+
+hintBtn.addEventListener("click", ()=>{hint.style.display="block"; hintText.innerText=questions[currentQ].hint;});
+
+function startQuiz(){document.querySelector(".front-page").style.display="none";document.querySelector(".container").style.display="block";showQuestion(currentQ);}
+document.getElementById("startBtn").addEventListener("click", startQuiz);
+
+function showScore(){
+    document.querySelector(".container").style.display="none";
+    document.querySelector(".score-page").style.display="block";
+    scoreCircle.innerText = `${Math.round(score/questions.length*100)}%`;
+    finalScore.innerText = `You scored ${score} out of ${questions.length}!`;
+}
+
+function createConfetti(){
+    for(let i=0;i<50;i++){
+        let conf=document.createElement("div"); conf.className="confetti-piece";
+        conf.style.left=Math.random()*window.innerWidth+"px";
+        conf.style.top=Math.random()*window.innerHeight+"px";
+        conf.style.background=`hsl(${Math.random()*360},100%,60%)`;
+        document.body.appendChild(conf);
+        conf.animate([{transform:`translateY(0px) rotate(${Math.random()*360}deg)`},{transform:`translateY(${window.innerHeight}px) rotate(${Math.random()*720}deg)`}],
+            {duration:2000+Math.random()*1000,easing:'ease-out'});
+        setTimeout(()=>conf.remove(),2000);
+    }
+}
+document.getElementById("retryBtn").addEventListener("click", function(){
+    currentQ = 0;
+    score = 0;
+    timeLeft = 15;
+
+    document.querySelector(".score-page").style.display = "none";
+    document.querySelector(".container").style.display = "block";
+    showQuestion(currentQ);
+});
+</script>
+</body>
+</html>
